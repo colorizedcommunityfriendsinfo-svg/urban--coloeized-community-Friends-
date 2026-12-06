@@ -24,12 +24,19 @@ run-scoped cleanup functions. Cleanup must verify test environment, terminate on
 this database's exact run-prefix sessions, and delete only the reserved test
 project's exact run-prefix rows. Avoid LIKE wildcard prefix matching.
 
-The runner also requires missing tests `010_idempotency_basic.sql`,
-`020_idempotency_rollback.sql`, `030_idempotency_retrieval.sql`, and
-`ps_sg_006y_idempotency_concurrency.sql`. Recover/review these with the baseline;
-do not add empty tests. The existing GATE-08 file is explicitly partial and still
-needs the complete catalog/security invariants. Existing privilege and RLS flag
-checks do not replace behavioral tenant-isolation tests.
+The branch includes the basic, rollback, and result-retrieval idempotency
+suites in `test/sql/010_idempotency_basic.sql`,
+`test/sql/020_idempotency_rollback.sql`, and
+`test/sql/030_idempotency_retrieval.sql`. CI still needs
+`test/sql/ps_sg_006y_idempotency_concurrency.sql`. Review these suites against
+the exact migration baseline and run them on an isolated PostgreSQL cluster.
+
+GATE-04 checks effective privileges, and GATE-08 checks database catalog
+invariants. GATE-05 covers cross-project result handling through internal
+APIs. Behavioral audit immutability, RED-release authorization, and tenant
+isolation through trusted runtime identity still need PostgreSQL verification.
+Guardian Prime can automatically activate an established RED stop. Release
+requires independent authorization.
 
 Concurrency connections must explicitly target the private socket in PGHOST,
 port PGPORT and database TEST_DB. The cluster has no TCP listener. Peer auth
