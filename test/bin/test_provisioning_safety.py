@@ -52,6 +52,32 @@ class ProvisioningSafety(unittest.TestCase):
                     self.assertEqual(result.returncode, expected, result.stderr)
                     self.assertNotIn('unexpected-database-access', result.stderr)
 
+    def test_concurrency_cleanup_inherits_default_database(self):
+        fixture = Path(self.tmp.name)
+        bin_dir = fixture / 'test/bin'
+        sql_dir = fixture / 'test/sql'
+        bin_dir.mkdir(parents=True)
+        sql_dir.mkdir()
+        wrapper = bin_dir / 'run_ps_sg_006y_concurrency.sh'
+        wrapper.write_bytes((ROOT / 'test/bin' / wrapper.name).read_bytes())
+        (sql_dir / 'ps_sg_006y_idempotency_concurrency.sql').touch()
+
+        cleanup_log = fixture / 'cleanup.log'
+        (bin_dir / 'cleanup_run.sh').write_text(
+            'set -eu\nprintf "%s\\n" "${TEST_DB:?}" >> "$CLEANUP_LOG"\n')
+        psql = fixture / 'psql'
+        psql.write_text('#!/bin/bash\nprintf "test\\n"\n')
+        psql.chmod(0o700)
+        self.env.pop('TEST_DB', None)
+        self.env.update(PSQL=str(psql), PG_PROVE='/bin/true',
+                        CLEANUP_LOG=str(cleanup_log))
+
+        result = subprocess.run(['bash', str(wrapper)], env=self.env,
+                                text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(cleanup_log.read_text().splitlines(),
+                         ['guardian_prime_test', 'guardian_prime_test'])
+
     def test_foreign_run_marker_rejected(self):
         cluster = Path(self.tmp.name) / 'gp-db-guard-1'
         cluster.mkdir()
