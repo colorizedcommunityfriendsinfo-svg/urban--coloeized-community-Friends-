@@ -69,3 +69,11 @@ done
 [[ "$peer_ready" == true ]] || { echo 'Fixture peer authentication not ready' >&2; exit 69; }
 python3 "$HERE/test_identity_security.py"
 echo 'REVIEW_IDENTITY_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
+# The identity candidate passed before the command layer begins. Reuse this
+# exact isolated peer-only cluster; no second provisioning or active migration.
+verify_test_cluster
+IDEM="$HERE/../guardian-prime-idempotency"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$IDEM/020_idempotency_candidate.sql"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$IDEM/030_idempotency_fixture.sql"
+python3 "$IDEM/test_idempotency_security.py"
+echo 'REVIEW_IDEMPOTENCY_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
