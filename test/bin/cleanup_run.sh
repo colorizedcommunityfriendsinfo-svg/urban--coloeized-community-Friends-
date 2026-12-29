@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-: "${GP_TEST_RUN_ID:?GP_TEST_RUN_ID required}"
-[[ "$GP_TEST_RUN_ID" =~ ^[A-Za-z0-9._-]{1,40}$ ]] || exit 64
-: "${TEST_DB:?TEST_DB required}"
-PSQL="${PSQL:-psql}"
-[[ "$("$PSQL" -XAt -v ON_ERROR_STOP=1 -d "$TEST_DB" -c "SELECT current_setting('guardian_prime.environment',true)")" == test ]] || exit 64
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+[[ "${GP_TEST_RUN_ID:-}" =~ ^[A-Za-z0-9._-]{1,40}$ ]] || exit 64
+source "$ROOT/scripts/lib/isolated-test-db.sh"
+verify_test_cluster || exit 64
+PSQL=psql
 # stdin enables psql quoting/interpolation; -c would send :'run_id' literally.
 # Separate requests commit session cleanup before row cleanup begins.
 "$PSQL" -X -v ON_ERROR_STOP=1 -d "$TEST_DB" -v run_id="$GP_TEST_RUN_ID" <<'SQL'

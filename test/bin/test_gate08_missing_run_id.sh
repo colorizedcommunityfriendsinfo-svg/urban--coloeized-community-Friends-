@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TEST_DB="${TEST_DB:-guardian_prime_test}"
-PSQL="${PSQL:-psql}"
+source "$ROOT_DIR/scripts/lib/isolated-test-db.sh"
+verify_test_cluster || exit 64
+PSQL=psql
 SQL_FILE="$ROOT_DIR/test/sql/060_database_invariants.sql"
 [[ -f "$SQL_FILE" ]] || { echo "FAIL: missing $SQL_FILE" >&2; exit 66; }
-
-env_name="$("$PSQL" -X -A -t -v ON_ERROR_STOP=1 -d "$TEST_DB" -c "SELECT current_setting('guardian_prime.environment', true);")"
-[[ "$env_name" == test ]] || { echo "FAIL: not a test database" >&2; exit 64; }
 
 output="$(mktemp)"
 trap 'rm -f "$output"' EXIT
