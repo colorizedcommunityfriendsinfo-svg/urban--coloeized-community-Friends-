@@ -43,7 +43,7 @@ psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$HERE/010_iden
 # 0700-socket cluster; this is NOT production credential issuance proof.
 verify_test_cluster
 data="$GP_TEST_CLUSTER_ROOT/data"
-roles=(gp_id_test_a gp_id_test_b gp_id_test_same_project gp_id_test_unmapped gp_id_test_disabled gp_id_test_recreated gp_id_test_renamed gp_id_test_release)
+roles=(gp_id_test_a gp_id_test_b gp_id_test_same_project gp_id_test_unmapped gp_id_test_disabled gp_id_test_recreated gp_id_test_renamed gp_id_test_release gp_id_test_worker_a gp_id_test_worker_a2 gp_id_test_worker_b)
 umask 077
 ident="$(mktemp "$data/pg_ident.review.XXXXXX")"
 hba="$(mktemp "$data/pg_hba.review.XXXXXX")"
@@ -84,3 +84,11 @@ psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$RED/040_red_c
 psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$RED/050_red_fixture.sql"
 python3 "$RED/test_red_security.py"
 echo 'REVIEW_RED_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
+
+# Proposed outbox, after RED suite; existing private cluster only.
+verify_test_cluster
+OUTBOX="$HERE/../guardian-prime-outbox"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$OUTBOX/060_outbox_candidate.sql"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$OUTBOX/070_outbox_fixture.sql"
+python3 "$OUTBOX/test_outbox_security.py"
+echo 'REVIEW_OUTBOX_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
