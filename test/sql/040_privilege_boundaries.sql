@@ -1,0 +1,16 @@
+BEGIN;
+SELECT plan(12);
+SELECT ok(NOT has_table_privilege('gp_runtime','guardian_prime.command_idempotency','INSERT'),'Runtime cannot insert idempotency rows');
+SELECT ok(NOT has_table_privilege('gp_runtime','guardian_prime.command_idempotency','UPDATE'),'Runtime cannot update idempotency rows');
+SELECT ok(NOT has_table_privilege('gp_runtime','guardian_prime.command_idempotency','DELETE'),'Runtime cannot delete idempotency rows');
+SELECT ok(NOT pg_has_role('gp_runtime','gp_function_owner','MEMBER'),'Runtime is not a member of privileged owner');
+SELECT ok(NOT has_table_privilege('gp_runtime','guardian_prime.status_transition_audit','UPDATE,DELETE,TRUNCATE'),'Runtime cannot mutate or truncate transition audit');
+SELECT ok(NOT has_table_privilege('gp_red_release','guardian_prime.status_transition_audit','UPDATE,DELETE,TRUNCATE'),'Release role cannot mutate or truncate transition audit');
+SELECT ok(NOT has_table_privilege('gp_function_owner','guardian_prime.status_transition_audit','UPDATE,DELETE,TRUNCATE'),'Function owner cannot mutate or truncate transition audit');
+SELECT ok(NOT has_table_privilege('gp_outbox_worker','guardian_prime.compliance_record','INSERT,UPDATE,DELETE,TRUNCATE'),'Outbox worker cannot mutate compliance records');
+SELECT ok(NOT has_table_privilege('gp_runtime','guardian_prime.red_incident','INSERT,UPDATE,DELETE,TRUNCATE'),'Runtime cannot directly mutate RED incidents');
+SELECT ok(NOT has_table_privilege('gp_red_release','guardian_prime.red_incident','INSERT,UPDATE,DELETE,TRUNCATE'),'Release role cannot directly mutate RED incidents');
+SELECT ok(COALESCE((SELECT count(*) > 0 AND bool_and(NOT has_function_privilege('gp_runtime',p.oid,'EXECUTE')) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='guardian_prime_api' AND p.proname='release_red'),false),'Runtime cannot execute any RED release overload');
+SELECT ok(COALESCE((SELECT count(*) > 0 AND bool_and(has_function_privilege('gp_red_release',p.oid,'EXECUTE')) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='guardian_prime_api' AND p.proname='release_red'),false),'Dedicated release role has RED release execution privilege');
+SELECT * FROM finish();
+ROLLBACK;
