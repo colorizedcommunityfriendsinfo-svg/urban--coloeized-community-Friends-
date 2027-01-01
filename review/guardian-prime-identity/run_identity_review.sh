@@ -77,3 +77,10 @@ psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$IDEM/020_idem
 psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$IDEM/030_idempotency_fixture.sql"
 python3 "$IDEM/test_idempotency_security.py"
 echo 'REVIEW_IDEMPOTENCY_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
+# New review-only business control candidate. Same verified private cluster.
+verify_test_cluster
+RED="$HERE/../guardian-prime-red"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$RED/040_red_candidate.sql"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$RED/050_red_fixture.sql"
+python3 "$RED/test_red_security.py"
+echo 'REVIEW_RED_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
