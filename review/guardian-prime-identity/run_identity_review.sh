@@ -92,3 +92,10 @@ psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$OUTBOX/060_ou
 psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$OUTBOX/070_outbox_fixture.sql"
 python3 "$OUTBOX/test_outbox_security.py"
 echo 'REVIEW_OUTBOX_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
+# Proposed reserved publication decision layer. No external publication or execution.
+verify_test_cluster
+APPROVAL="$HERE/../guardian-prime-approval"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$APPROVAL/080_approval_candidate.sql"
+psql -X --single-transaction -v ON_ERROR_STOP=1 -d "$TEST_DB" -f "$APPROVAL/090_approval_fixture.sql"
+python3 "$APPROVAL/test_approval_security.py"
+echo 'REVIEW_APPROVAL_SECURITY=PASSED; FULL_MIGRATION_NOT_CERTIFIED'
